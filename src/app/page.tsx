@@ -1,65 +1,94 @@
-import Image from "next/image";
+'use client'
+
+import { useState, useEffect } from 'react'
+import StreakDisplay from '@/components/StreakDisplay'
+import TimerButton from '@/components/TimerButton'
 
 export default function Home() {
+  const [data, setData] = useState<any>(null)
+
+  useEffect(() => { fetchHomeData() }, [])
+
+  async function fetchHomeData() {
+    const res = await fetch('/api/home')
+    const d = await res.json()
+    setData(d)
+  }
+
+  async function handleSessionComplete(minutes: number) {
+    await fetch('/api/checkin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ minutes }),
+    })
+    fetchHomeData()
+  }
+
+  if (!data) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center">
+        <div className="text-4xl animate-pulse" style={{ color: '#ff4757' }}>⚡</div>
+      </div>
+    )
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="flex flex-col gap-6 animate-slide-up">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-xs font-semibold" style={{ color: '#6b6b80' }}>WELCOME BACK</div>
+          <h1 className="text-2xl font-black" style={{ color: '#e8e8f0' }}>Let's learn ⚡</h1>
+        </div>
+        <StreakDisplay streak={data.streak} />
+      </div>
+
+      <div className="flex items-center gap-3 rounded-2xl p-4" style={{ background: '#12121e' }}>
+        <div className="flex-1">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-xs font-semibold" style={{ color: '#6b6b80' }}>LEVEL {data.level}</span>
+            <span className="text-xs font-medium" style={{ color: '#a855f7' }}>{data.xp % 100}/100 XP</span>
+          </div>
+          <div className="h-2 rounded-full overflow-hidden" style={{ background: '#1a1a2e' }}>
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{ width: `${data.xp % 100}%`, background: 'linear-gradient(90deg, #a855f7, #2ed573)' }}
+            />
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-lg font-black tabular-nums" style={{ color: '#2ed573' }}>{data.todayMinutes}</div>
+          <div className="text-[10px] font-semibold" style={{ color: '#6b6b80' }}>MIN TODAY</div>
+        </div>
+      </div>
+
+      <TimerButton defaultMinutes={10} onComplete={handleSessionComplete} />
+
+      <div className="grid grid-cols-3 gap-3">
+        <QuickCard href="/write" emoji="✍️" label="Writing" color="#ff4757" />
+        <QuickCard href="/chunks" emoji="🧩" label="Chunks" color="#2ed573" />
+        <QuickCard href="/progress" emoji="📊" label="Progress" color="#a855f7" />
+      </div>
+
+      {data.todayMinutes === 0 && (
+        <div className="rounded-2xl p-4 text-center" style={{ background: 'rgba(255, 165, 2, 0.08)', border: '1px solid rgba(255, 165, 2, 0.2)' }}>
+          <p className="text-sm font-medium" style={{ color: '#ffa502' }}>
+            👊 Today is empty. One minute is a win.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      )}
     </div>
-  );
+  )
+}
+
+function QuickCard({ href, emoji, label, color }: { href: string; emoji: string; label: string; color: string }) {
+  return (
+    <a
+      href={href}
+      className="flex flex-col items-center gap-2 rounded-2xl p-4 transition-all hover:scale-[1.03]"
+      style={{ background: '#12121e' }}
+    >
+      <span className="text-2xl">{emoji}</span>
+      <span className="text-xs font-bold" style={{ color }}>{label}</span>
+    </a>
+  )
 }
